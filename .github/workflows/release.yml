@@ -1,0 +1,127 @@
+name: Release Windows x64
+run-name: Release ${{ inputs.tag || github.ref_name }} (Windows x64)
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 已有的正式版本标签，例如 v0.7.2
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - name: Validate release tag
+        run: |
+          if ($env:TAG -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw 'Expected a vMAJOR.MINOR.PATCH tag'
+          }
+
+      - name: Check out tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Set up .NET 10
+        id: dotnet
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+          architecture: x64
+
+      - name: Check project version and run catalog tests
+        run: |
+          $project = [xml](Get-Content ArkAdmin.csproj -Raw)
+          if ("v$($project.Project.PropertyGroup.Version)" -cne $env:TAG) {
+            throw 'Project version and tag differ'
+          }
+          '{"sdk":{"version":"${{ steps.dotnet.outputs.dotnet-version }}"}}' | Set-Content global.json
+          dotnet run --project Tests/CatalogChecks/CatalogChecks.csproj -c Release
+
+      - name: Publish self-contained Windows x64 app
+        run: >-
+          dotnet publish ArkAdmin.csproj -c Release -r win-x64 --self-contained true
+          -o artifacts/ArkAdmin-win-x64 -p:IncludeSourceRevisionInInformationalVersion=false
+          -p:DebugType=None -p:DebugSymbols=false
+
+      - name: Package and verify Windows x64 ZIP
+        run: |
+          $folder = Get-Item artifacts/ArkAdmin-win-x64
+          $exe = Get-Item "$folder/ArkAdmin.exe"
+          $pe = [IO.File]::ReadAllBytes($exe.FullName)
+          $machine = [BitConverter]::ToUInt16($pe, [BitConverter]::ToInt32($pe, 0x3c) + 4)
+          if ($machine -ne 0x8664 -or "v$($exe.VersionInfo.ProductVersion)" -cne $env:TAG) {
+            throw 'Unexpected ArkAdmin.exe architecture or version'
+          }
+          $path = Join-Path $PWD "artifacts/ArkAdmin-$env:TAG-win-x64.zip"
+          [IO.Compression.ZipFile]::CreateFromDirectory($folder.FullName, $path, 'Optimal', $true)
+          $zip = [IO.Compression.ZipFile]::OpenRead($path)
+          try {
+            $required = 'ArkAdmin.exe', 'ArkAdmin.dll', 'README.md', 'LICENSE', 'resources.pri',
+              'App.xbf', 'MainWindow.xbf', 'AdminCommandsView.xbf', 'Microsoft.ui.xaml.dll',
+              'coreclr.dll', 'hostfxr.dll', 'e_sqlite3.dll'
+            $required += Get-ChildItem Assets -Recurse -File | ForEach-Object {
+              [IO.Path]::GetRelativePath($PWD.Path, $_.FullName).Replace('\', '/')
+            }
+            foreach ($file in $required) {
+              if (!$zip.GetEntry("ArkAdmin-win-x64/$file")) { throw "Missing $file" }
+            }
+            if ($zip.Entries.FullName -match '\.(pdb|db|dat|log|cs)$') {
+              throw 'Unexpected debug, local data or source files in ZIP'
+            }
+            Write-Output "Verified $($zip.Entries.Count) ZIP entries"
+          } finally {
+            $zip.Dispose()
+          }
+
+      - name: Upload, verify SHA-256 and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $repo = "repos/$env:GITHUB_REPOSITORY"
+          $tag = $env:TAG
+          $file = Get-Item "artifacts/ArkAdmin-$tag-win-x64.zip"
+          $sha = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $commit = gh api "$repo/commits/$tag" --jq .sha
+          if ($commit -ne (git rev-parse HEAD)) { throw 'Tag changed during build' }
+
+          $releases = gh release list --limit 100 --json tagName | ConvertFrom-Json
+          if ($tag -cnotin $releases.tagName) {
+            gh release create $tag --draft --verify-tag --title "ARK Ascended 管理员工具 $tag（Windows x64）" `
+              --notes "仅支持 Windows x64。请完整解压 $($file.Name)，然后运行 ArkAdmin.exe。"
+          }
+          $draft = gh release view $tag --json databaseId,isDraft,body,assets | ConvertFrom-Json
+          if (!$draft.isDraft) { throw 'Refusing to replace a published release' }
+          if ($draft.assets | Where-Object { $_.name -ne $file.Name }) {
+            throw 'Draft contains other assets'
+          }
+          gh release upload $tag $file.FullName --clobber
+          $assets = (gh api "$repo/releases/$($draft.databaseId)" | ConvertFrom-Json).assets
+          if ($assets.Count -ne 1 -or $assets[0].name -ne $file.Name -or
+              $assets[0].state -ne 'uploaded' -or $assets[0].digest -ne "sha256:$sha") {
+            throw 'Uploaded asset did not match the build'
+          }
+
+          $notes = $draft.body -replace '(?ms)^## SHA-256\s+```text\s+[a-f0-9]{64}  ArkAdmin-[^\r\n]+\s+```\s*\z', ''
+          $notes.TrimEnd(), '', '## SHA-256', '', '```text', "$sha  $($file.Name)", '```' |
+            Set-Content artifacts/release-notes.md -Encoding utf8NoBOM
+          gh release edit $tag --draft=false --latest --verify-tag --notes-file artifacts/release-notes.md
+          "[$($file.Name)]($($assets[0].browser_download_url)) — SHA-256 ``$sha``" >> $env:GITHUB_STEP_SUMMARY

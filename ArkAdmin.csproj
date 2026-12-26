@@ -21,6 +21,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);.local/**;artifacts/**;Tests/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="LICENSE" CopyToPublishDirectory="PreserveNewest" />
     <None Update="README.md" CopyToPublishDirectory="PreserveNewest" />
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
     <EmbeddedResource Include="Data\items.json" />

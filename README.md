@@ -73,3 +73,11 @@
 dotnet run --project Tests/CatalogChecks/CatalogChecks.csproj -c Release
 dotnet publish ArkAdmin.csproj -c Release -r win-x64 --self-contained true -o artifacts/ArkAdmin-win-x64
 ```
+
+## 发布
+
+推送与 `ArkAdmin.csproj` 版本号一致的 `v主版本.次版本.修订号` 标签后，[Release Windows x64](https://github.com/mangobubu/ARK-Survival-Ascended-Admin-Manager/actions/workflows/release.yml) 会在 GitHub Actions 中运行测试、构建自包含程序并打包。工作流会核对程序版本、x64 架构、许可证和资源文件，并在上传后的 SHA-256 校验通过后发布。已有标签可从工作流页面手动触发，已正式发布的版本不会被覆盖。
+
+## 许可证
+
+本项目的原创代码和文档采用 [MIT + No Capture License 1.1（MITNC-1.1）](LICENSE)，版权署名为 `Copyright (c) 2026 mangobubu`。游戏名称、原始美术、模组资源和第三方依赖的权利归各自权利人所有，适用各自的许可条款。
