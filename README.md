@@ -2,7 +2,7 @@
 
 为《ARK: Survival Ascended》单人玩家和服务器管理员提供离线物品库、生物图鉴和常用管理员命令。工具使用 WinUI 3，通过当前游戏客户端的键盘控制台执行操作。
 
-**[下载 v0.0.1（Windows x64）](https://github.com/mangobubu/ARK-Survival-Ascended-Admin-Manager/releases/download/v0.0.1/ArkAdmin-v0.0.1-win-x64.zip)** · [发行说明](https://github.com/mangobubu/ARK-Survival-Ascended-Admin-Manager/releases/tag/v0.0.1)
+**[下载 v0.7.2（Windows x64）](https://github.com/mangobubu/ARK-Survival-Ascended-Admin-Manager/releases/download/v0.7.2/ArkAdmin-v0.7.2-win-x64.zip)** · [发行说明](https://github.com/mangobubu/ARK-Survival-Ascended-Admin-Manager/releases/tag/v0.7.2)
 
 仅支持 64 位 Windows 10（内部版本 19041 或更高）和 Windows 11 的 x64 平台。压缩包包含 .NET 和 Windows App SDK 运行时。请完整解压后运行 `ArkAdmin.exe`，并保留同目录下的文件和子目录。
 

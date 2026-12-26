@@ -6,7 +6,7 @@
     <RootNamespace>ArkAdmin</RootNamespace>
     <AssemblyName>ArkAdmin</AssemblyName>
     <Nullable>enable</Nullable>
-    <Version>0.0.1</Version>
+    <Version>0.7.2</Version>
     <ApplicationIcon>Assets\ArkAdmin.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWinUI>true</UseWinUI>
