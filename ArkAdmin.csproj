@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>ArkAdmin</RootNamespace>
+    <AssemblyName>ArkAdmin</AssemblyName>
+    <Nullable>enable</Nullable>
+    <Version>0.0.1</Version>
+    <ApplicationIcon>Assets\ArkAdmin.ico</ApplicationIcon>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWinUI>true</UseWinUI>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <ProjectPriFileName>resources.pri</ProjectPriFileName>
+    <ProjectPriIndexName>Application</ProjectPriIndexName>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DefaultItemExcludes>$(DefaultItemExcludes);.local/**;artifacts/**;Tests/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="README.md" CopyToPublishDirectory="PreserveNewest" />
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+    <EmbeddedResource Include="Data\items.json" />
+    <EmbeddedResource Include="Data\creatures.json" />
+    <EmbeddedResource Include="Data\saddles.json" />
+    <EmbeddedResource Include="Data\admin-commands.json" LogicalName="ArkAdmin.Data.admin-commands.json" />
+    <Content Include="Assets\Items\*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\Creatures\*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\ArkAdmin.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.251106002" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.4948" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+  </ItemGroup>
+  <Target Name="PublishCompiledViews" BeforeTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <_CompiledView Include="$(TargetDir)*.xbf" />
+      <ResolvedFileToPublish Include="@(_CompiledView)" RelativePath="%(_CompiledView.Filename)%(_CompiledView.Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

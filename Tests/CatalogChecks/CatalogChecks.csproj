@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+    <Compile Include="../../Data/*.cs" />
+    <EmbeddedResource Include="../../Data/items.json" LogicalName="ArkAdmin.Data.items.json" />
+    <EmbeddedResource Include="../../Data/creatures.json" LogicalName="ArkAdmin.Data.creatures.json" />
+    <EmbeddedResource Include="../../Data/saddles.json" LogicalName="ArkAdmin.Data.saddles.json" />
+    <EmbeddedResource Include="../../Data/admin-commands.json" LogicalName="ArkAdmin.Data.admin-commands.json" />
+  </ItemGroup>
+</Project>
